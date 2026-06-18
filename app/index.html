@@ -1,0 +1,2722 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FunBets Arcade</title>
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(location.search);
+        var forced = true;
+        var stored = localStorage.getItem("funbetsRemoteMode");
+        var ua = navigator.userAgent || "";
+        var tvBrowser = /Tizen|SMART-TV|SmartTV|SmartHub|Maple|SamsungBrowser\/[\d.]+ TV|Web0S|webOS|LG Browser|NetCast|HbbTV/i.test(ua);
+        if (forced || stored === "1" || (stored !== "0" && tvBrowser)) {
+          document.documentElement.classList.add("tv-mode");
+        }
+      } catch (error) {
+        document.documentElement.classList.add("tv-mode");
+      }
+    }());
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111111;
+      --panel: #1b1b1d;
+      --panel-2: #252527;
+      --line: #3a342c;
+      --text: #f7f2e8;
+      --muted: #b7ac9f;
+      --gold: #d7a845;
+      --red: #7b1f25;
+      --green: #1e6a55;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    html.tv-mode,
+    html.tv-mode * {
+      cursor: none !important;
+    }
+
+    button,
+    input {
+      font: inherit;
+      letter-spacing: 0;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(320px, 410px) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--line);
+      background: #151516;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .brand {
+      padding: 22px 20px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.1;
+      font-weight: 850;
+      text-transform: uppercase;
+    }
+
+    .brand p {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .tools {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      padding: 14px;
+      border-bottom: 1px solid var(--line);
+      background: #19191a;
+    }
+
+    .search {
+      width: 100%;
+      min-width: 0;
+      height: 40px;
+      border: 1px solid #4b4439;
+      border-radius: 6px;
+      padding: 0 12px;
+      background: #101011;
+      color: var(--text);
+      outline: none;
+    }
+
+    .search:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(215, 168, 69, 0.18);
+    }
+
+    :is(button, a, input):focus-visible {
+      outline: 4px solid var(--gold);
+      outline-offset: 3px;
+      box-shadow: 0 0 0 8px rgba(215, 168, 69, 0.2);
+    }
+
+    .device {
+      height: 40px;
+      border: 1px solid #4b4439;
+      border-radius: 6px;
+      padding: 0 11px;
+      background: #222224;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .remote {
+      min-width: 88px;
+      border-color: #675432;
+      background: #24201a;
+    }
+
+    html.tv-mode .remote {
+      border-color: #e1b954;
+      background: var(--gold);
+      color: #17130c;
+      font-weight: 850;
+    }
+
+    .games {
+      overflow: auto;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .game-card {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 12px;
+      border: 1px solid #3a342c;
+      border-radius: 8px;
+      padding: 9px;
+      background: var(--panel);
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+
+    .game-card:hover,
+    .game-card.active,
+    .game-card.remote-focus {
+      border-color: var(--gold);
+      background: #23201c;
+    }
+
+    .game-card:hover,
+    .game-card.remote-focus {
+      transform: translateY(-1px);
+    }
+
+    html.tv-mode .search {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    html.tv-mode .tools {
+      grid-template-columns: auto auto;
+      justify-content: end;
+    }
+
+    html.tv-mode .game-card:hover {
+      border-color: #3a342c;
+      background: rgba(27, 27, 29, 0.92);
+      transform: none;
+    }
+
+    html.tv-mode .game-card.remote-focus,
+    html.tv-mode .game-card:focus-visible {
+      border-color: var(--gold);
+      background: #252118;
+      transform: translateY(-3px) scale(1.025);
+    }
+
+    .thumb {
+      aspect-ratio: 296 / 209;
+      width: 92px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: #0b0b0c;
+    }
+
+    .game-title {
+      margin: 2px 0 6px;
+      font-size: 15px;
+      line-height: 1.18;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    .meta {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .pill {
+      border: 1px solid #51483a;
+      border-radius: 999px;
+      padding: 3px 7px;
+      background: #151516;
+    }
+
+    .stage {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      background:
+        linear-gradient(90deg, rgba(17, 17, 17, 0.94), rgba(17, 17, 17, 0.72)),
+        var(--stage-bg, url("https://api.royalcasino.dk/media/games/royalcasino_background_cashpots_blazinator_1920x1200.webp")) center / cover fixed;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(215, 168, 69, 0.25);
+      background: rgba(14, 14, 15, 0.84);
+      backdrop-filter: blur(12px);
+    }
+
+    .now {
+      min-width: 0;
+    }
+
+    .now h2 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.1;
+      font-weight: 850;
+      overflow-wrap: anywhere;
+    }
+
+    .now p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      height: 38px;
+      border: 1px solid #675432;
+      border-radius: 6px;
+      padding: 0 13px;
+      color: var(--text);
+      background: #24201a;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .btn.primary {
+      border-color: #e1b954;
+      color: #17130c;
+      background: var(--gold);
+      font-weight: 800;
+    }
+
+    .btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    .player-wrap {
+      min-height: 0;
+      padding: 14px;
+      display: grid;
+    }
+
+    .player {
+      width: 100%;
+      height: 100%;
+      min-height: 640px;
+      border: 1px solid #4e412c;
+      border-radius: 8px;
+      background: #050505;
+      box-shadow: 0 20px 70px rgba(0, 0, 0, 0.45);
+    }
+
+    .empty {
+      display: none;
+      padding: 30px 16px;
+      color: var(--muted);
+      text-align: center;
+      border: 1px dashed #51483a;
+      border-radius: 8px;
+    }
+
+    @media (max-width: 980px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        min-height: auto;
+        border-right: 0;
+      }
+
+      .games {
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        max-height: 42vh;
+      }
+
+      .stage {
+        min-height: 72vh;
+      }
+
+      .player {
+        min-height: 70vh;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .brand h1 {
+        font-size: 21px;
+      }
+
+      .topbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .actions {
+        justify-content: stretch;
+      }
+
+      .btn {
+        flex: 1 1 auto;
+      }
+
+      .games {
+        grid-template-columns: 1fr;
+      }
+
+      .player-wrap {
+        padding: 8px;
+      }
+    }
+
+    .app {
+      display: block;
+      min-height: 100vh;
+      background:
+        linear-gradient(180deg, rgba(17, 17, 17, 0.86), #111111 430px),
+        url("https://ds-static.dk/-/media/4607344d37df4172be527658ac1af187.jpg") center top / cover fixed;
+    }
+
+    .sidebar {
+      width: min(1440px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      border-right: 0;
+      background: transparent;
+    }
+
+    .brand {
+      padding: 28px clamp(16px, 3vw, 34px) 18px;
+      border-bottom: 1px solid rgba(215, 168, 69, 0.2);
+      background: rgba(12, 12, 13, 0.74);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand h1 {
+      font-size: clamp(26px, 4vw, 46px);
+    }
+
+    .brand p {
+      font-size: 14px;
+    }
+
+    .tools {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 14px clamp(16px, 3vw, 34px);
+      background: rgba(16, 16, 17, 0.92);
+      backdrop-filter: blur(14px);
+    }
+
+    .games {
+      overflow: visible;
+      padding: clamp(16px, 3vw, 34px);
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 16px;
+    }
+
+    .game-card {
+      grid-template-columns: 1fr;
+      gap: 0;
+      padding: 0;
+      overflow: hidden;
+      min-height: 244px;
+      background: rgba(27, 27, 29, 0.92);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+    }
+
+    .game-card.active {
+      border-color: #3a342c;
+      background: rgba(27, 27, 29, 0.92);
+    }
+
+    .game-card:focus-visible,
+    .game-card.remote-focus {
+      border-color: var(--gold);
+      background: #252118;
+      outline: 5px solid var(--gold);
+      outline-offset: 4px;
+      box-shadow:
+        0 0 0 10px rgba(215, 168, 69, 0.16),
+        0 26px 70px rgba(0, 0, 0, 0.48);
+      transform: translateY(-3px) scale(1.025);
+      z-index: 1;
+    }
+
+    .thumb {
+      width: 100%;
+      border-radius: 0;
+    }
+
+    .game-card > span {
+      display: grid;
+      align-content: start;
+      gap: 8px;
+      padding: 12px;
+      min-height: 92px;
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .stage {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      min-width: 0;
+      grid-template-rows: auto minmax(0, 1fr);
+      background:
+        linear-gradient(90deg, rgba(5, 5, 6, 0.96), rgba(5, 5, 6, 0.78)),
+        var(--stage-bg, url("https://api.royalcasino.dk/media/games/royalcasino_background_cashpots_blazinator_1920x1200.webp")) center / cover;
+    }
+
+    .app.playing .stage {
+      display: grid;
+    }
+
+    .app.playing {
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .topbar {
+      min-height: 64px;
+      padding: 10px clamp(10px, 2vw, 18px);
+    }
+
+    .back {
+      border-color: #5c4b31;
+      background: #181818;
+    }
+
+    .player-wrap {
+      min-height: 0;
+      padding: clamp(8px, 1.4vw, 16px);
+      display: grid;
+    }
+
+    .player {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      border-radius: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .games {
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 12px;
+      }
+
+      .game-card {
+        min-height: 208px;
+      }
+
+      .topbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .actions {
+        justify-content: stretch;
+      }
+
+      .btn {
+        flex: 1 1 auto;
+      }
+    }
+
+    @media (min-width: 1500px) and (min-height: 820px) {
+      body {
+        font-size: 20px;
+      }
+
+      .brand {
+        padding: 34px 48px 22px;
+      }
+
+      .brand h1 {
+        font-size: 58px;
+      }
+
+      .brand p {
+        font-size: 20px;
+      }
+
+      .tools {
+        grid-template-columns: minmax(360px, 620px) auto auto;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 18px 48px;
+      }
+
+      html.tv-mode .tools {
+        grid-template-columns: auto auto;
+        justify-content: end;
+      }
+
+      .search,
+      .device {
+        height: 60px;
+        border-radius: 8px;
+        font-size: 22px;
+      }
+
+      .search {
+        padding: 0 20px;
+      }
+
+      .device {
+        min-width: 132px;
+      }
+
+      .remote {
+        min-width: 152px;
+      }
+
+      .games {
+        grid-template-columns: repeat(auto-fill, minmax(282px, 1fr));
+        gap: 24px;
+        padding: 34px 48px 56px;
+      }
+
+      .game-card {
+        min-height: 318px;
+        border-width: 2px;
+      }
+
+      .game-card > span {
+        gap: 12px;
+        min-height: 124px;
+        padding: 16px;
+      }
+
+      .game-title {
+        font-size: 22px;
+        line-height: 1.16;
+      }
+
+      .meta {
+        gap: 8px;
+        font-size: 15px;
+      }
+
+      .pill {
+        border-radius: 8px;
+        padding: 5px 9px;
+      }
+
+      .topbar {
+        min-height: 82px;
+        padding: 14px 26px;
+      }
+
+      .now h2 {
+        font-size: 28px;
+      }
+
+      .now p {
+        font-size: 16px;
+      }
+
+      .actions {
+        gap: 12px;
+      }
+
+      .btn {
+        height: 58px;
+        min-width: 112px;
+        border-radius: 8px;
+        padding: 0 20px;
+        font-size: 20px;
+      }
+
+      .player-wrap {
+        padding: 18px;
+      }
+
+      .player {
+        border-width: 2px;
+      }
+    }
+
+    @media (hover: none) {
+      .game-card:hover {
+        transform: none;
+      }
+
+      .btn:hover {
+        filter: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main id="app" class="app">
+    <aside class="sidebar">
+      <section class="brand">
+        <h1>FunBets Arcade</h1>
+        <p>Free play game room</p>
+      </section>
+      <section class="tools">
+        <input id="search" class="search" type="search" placeholder="Search games" autocomplete="off">
+        <button id="device" class="device" type="button">Auto</button>
+        <button id="remote" class="device remote" type="button">Remote</button>
+      </section>
+      <section id="games" class="games"></section>
+      <p id="empty" class="empty">No matching games.</p>
+    </aside>
+
+    <section id="stage" class="stage">
+      <header class="topbar">
+        <div class="now">
+          <h2 id="title"></h2>
+          <p id="subtitle"></p>
+        </div>
+        <div class="actions">
+          <button id="back" class="btn back" type="button">Back</button>
+          <button id="reload" class="btn" type="button">Reload</button>
+          <a id="source" class="btn" target="_blank" rel="noopener">Info</a>
+          <a id="open" class="btn primary" target="_blank" rel="noopener">Open</a>
+        </div>
+      </header>
+      <div class="player-wrap">
+        <iframe id="player" class="player" title="Selected game" allow="fullscreen; geolocation"></iframe>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const games = [
+      {
+                "slug": "lucky-lukcy-gems",
+                "name": "Lucky Lucky Gems",
+                "gameId": "a54a7d2343964fa6aebb2f175200ec5b",
+                "externalGameId": "ivyluckyluckygems",
+                "provider": "WIN Studios",
+                "launchLabel": "Danskespil session",
+                "canFrame": false,
+                "directUrl": "https://danskespil.dk/casino/spil/lucky-lukcy-gems?launch=true&fullscreen=true",
+                "sourceUrl": "https://danskespil.dk/casino/spil/lucky-lukcy-gems?launch=true",
+                "frameNote": "The game client loads only inside Danskespil's own launcher. Their wrapper passes a short-lived sessionKey to the in-house game; without that same-origin launcher, FunBets gets a blank frame.",
+                "thumbnail": "https://ds-static.dk/-/media/f5f03fa3a8424449bc3de75e1a7c49f3.jpg",
+                "background": "https://ds-static.dk/-/media/4607344d37df4172be527658ac1af187.jpg"
+      },
+      {
+                "slug": "lucky-gems-leander-demo",
+                "name": "Lucky Gems",
+                "gameId": "9295",
+                "externalGameId": "LUCKYGEMS6B8",
+                "provider": "Leander Games",
+                "launchLabel": "Playable demo",
+                "directUrl": "https://assets.qa3.leandergames.com/launcher/GameManager.php?siteId=leandergames-dev&gameId=LUCKYGEMS6B8&locale=en&currency=DKK&gameMode=FUN&channel=mobile",
+                "sourceUrl": "https://www.vegasslotsonline.com/specialty-games/lucky-gems/",
+                "thumbnail": "https://game-hub-admin-media-library-production.s3.eu-west-2.amazonaws.com/lucky_gems_b9b78c4add.png",
+                "background": "https://game-hub-admin-media-library-production.s3.eu-west-2.amazonaws.com/lucky_gems_b9b78c4add.png"
+      },
+      {
+                "slug": "cash-strike-power-force-5-megaways",
+                "name": "Cash Strike Power Force 5 Megaways",
+                "gameId": "71381",
+                "externalGameId": "381008",
+                "bpGameId": "BP_CashStrikePowerForce5Megaways94",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/JUNE_2026/royalcasino_thumbnail_cash_strike_power_force_5_megaways_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/JUNE_2026/royalcasino_background_cash_strike_power_force_5_megaways_1920x1200.webp"
+          },
+          {
+                "slug": "the-goonies-quest-for-treasure-3",
+                "name": "The Goonies Quest for Treasure 3",
+                "gameId": "71351",
+                "externalGameId": "380997",
+                "bpGameId": "BP_TheGooniesQuestForTreasure394",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/MAY_2026/royalcasino_thumbnail_the_goonies_quest_for_treasure_3_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/MAY_2026/royalcasino_background_the_goonies_quest_for_treasure_3_1920x1200.webp"
+          },
+          {
+                "slug": "the-pig-wizard-cash-lock",
+                "name": "The Pig Wizard Cash Lock",
+                "gameId": "71264",
+                "externalGameId": "380955",
+                "bpGameId": "BP_PigWizardCashLock95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/MAY_2026/royalcasino_thumbnail_the_pig_wizard_cash_lock_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/MAY_2026/royalcasino_background_the_pig_wizard_cash_lock_1920x1200.webp"
+          },
+          {
+                "slug": "triple-action-cash-strike",
+                "name": "Triple Action Cash Strike",
+                "gameId": "71236",
+                "externalGameId": "380967",
+                "bpGameId": "BP_TripleActionCashStrike94",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_triple_action_cash_strike_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_triple_action_cash_strike_1920x1200.webp"
+          },
+          {
+                "slug": "game-of-thrones",
+                "name": "Game of Thrones",
+                "gameId": "71010",
+                "externalGameId": "380960",
+                "bpGameId": "BP_GameOfThrones94",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_game_of_thrones_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_game_of_thrones_1920x1200.webp"
+          },
+          {
+                "slug": "genie-jackpots-combo-frenzy",
+                "name": "Genie Jackpots Combo Frenzy",
+                "gameId": "71009",
+                "externalGameId": "380943",
+                "bpGameId": "BP_GenieJackpotsComboFrenzy95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_genie_jackpots_combo_frenzy_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_genie_jackpots_combo_frenzy_1920x1200.webp"
+          },
+          {
+                "slug": "frankensteins-fortune",
+                "name": "Frankensteins Fortune",
+                "gameId": "70819",
+                "externalGameId": "380938",
+                "bpGameId": "BP_FrankensteinsFortune95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_frankensteins_fortune_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_frankensteins_fortune_1920x1200.webp"
+          },
+          {
+                "slug": "red-hot-eruption",
+                "name": "Red Hot Eruption",
+                "gameId": "70818",
+                "externalGameId": "380930",
+                "bpGameId": "BP_RedHotEruption95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_red_hot_eruption_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_red_hot_eruption_1920x1200.webp"
+          },
+          {
+                "slug": "gold-strike-express",
+                "name": "Gold Strike Express",
+                "gameId": "70706",
+                "externalGameId": "380923",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_gold_strike_express_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_gold_strike_express_1920x1200.webp"
+          },
+          {
+                "slug": "cash-strike-x-cash",
+                "name": "Cash Strike X Cash",
+                "gameId": "70705",
+                "externalGameId": "380918",
+                "bpGameId": "BP_CashStrikeXCash95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/JAN_2026/royalcasino_thumbnail_cash_strike_x_cash_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/JAN_2026/royalcasino_background_cash_strike_x_cash_1920x1200.webp"
+          },
+          {
+                "slug": "big-money-frenzy-cash-gains",
+                "name": "Big Money Frenzy Cash Gains",
+                "gameId": "70704",
+                "externalGameId": "380914",
+                "bpGameId": "BP_BigMoneyFrenzyCashGains95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_big_money_frenzy_cash_gains_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_big_money_frenzy_cash_gains_1920x1200.webp"
+          },
+          {
+                "slug": "scarab-rising-megaways",
+                "name": "Scarab Rising Megaways",
+                "gameId": "70667",
+                "externalGameId": "380909",
+                "bpGameId": "BP_ScarabRisingMegaways95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/JAN_2026/royalcasino_thumbnail_scarab_rising_megaways_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/JAN_2026/royalcasino_background_scarab_rising_megaways_1920x1200.webp"
+          },
+          {
+                "slug": "kong-even-bigger-christmas",
+                "name": "Kong Even Bigger Christmas",
+                "gameId": "70548",
+                "externalGameId": "380798",
+                "bpGameId": "BP_KongEvenBiggerChristmas93",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_kong_even_bigger_christmas_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_kong_even_bigger_christmas_1920x1200.webp"
+          },
+          {
+                "slug": "the-goonies-quest-for-treasure-2",
+                "name": "The Goonies Quest For Treasure 2",
+                "gameId": "70436",
+                "externalGameId": "380807",
+                "bpGameId": "BP_TheGooniesQuestForTreasure295",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_the_goonies_quest_for_treasure_2_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_the_goonies_quest_for_treasure_2_1920x1200.webp"
+          },
+          {
+                "slug": "saint-nicked-3-present-tense",
+                "name": "Saint Nicked 3 Present Tense",
+                "gameId": "70435",
+                "externalGameId": "380802",
+                "bpGameId": "BP_SaintNicked393",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_saint_nicked_3_present_tense_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_saint_nicked_3_present_tense_1920x1200.webp"
+          },
+          {
+                "slug": "lava-lock",
+                "name": "Lava Lock",
+                "gameId": "70434",
+                "externalGameId": "380792",
+                "bpGameId": "BP_LavaLock95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_lava_lock_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_lava_lock_1920x1200.webp"
+          },
+          {
+                "slug": "mega-charged-cash",
+                "name": "Mega Charged Cash",
+                "gameId": "70433",
+                "externalGameId": "380788",
+                "bpGameId": "BP_MegaChargedCash95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_mega_charged_cash_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_mega_charged_cash_1920x1200.webp"
+          },
+          {
+                "slug": "yogi-bear",
+                "name": "Yogi Bear",
+                "gameId": "70302",
+                "externalGameId": "380777",
+                "bpGameId": "BP_Yogi95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_yogi_bear_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_yogi_bear_1920x1200.webp"
+          },
+          {
+                "slug": "cash-strike-power-force-5",
+                "name": "Cash Strike Power Force 5",
+                "gameId": "70303",
+                "externalGameId": "380780",
+                "bpGameId": "BP_CashStrikePowerForce595",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_cash_strike_power_force_5_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_cash_strike_power_force_5_1920x1200.webp"
+          },
+          {
+                "slug": "big-catch-even-bigger-bass-3",
+                "name": "Big Catch Even Bigger Bass 3",
+                "gameId": "70176",
+                "externalGameId": "380747",
+                "bpGameId": "BP_BigCatchEvenBiggerBass395",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_big_catch_even_bigger_bass_3_296x209-001.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_big_catch_even_bigger_bass_3_1920x1200-001.webp"
+          },
+          {
+                "slug": "rise-of-atlantis-legacy",
+                "name": "Rise of Atlantis Legacy",
+                "gameId": "70179",
+                "externalGameId": "380758",
+                "bpGameId": "BP_RiseOfAtlantisLegacy96",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_rise_of_atlantis_legacy_296x209-001.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_rise_of_atlantis_legacy_1920x1200-001.webp"
+          },
+          {
+                "slug": "cash-strike-hotstepper-2",
+                "name": "Cash Strike Hotstepper 2",
+                "gameId": "70177",
+                "externalGameId": "380750",
+                "bpGameId": "BP_CashStrikeHotStepper295",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_cash_strike_hotstepper_2_296x209-001.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_cash_strike_hotstepper_2_1920x1200-001.webp"
+          },
+          {
+                "slug": "eye-of-horus-tablets-of-destiny-megaways",
+                "name": "Eye of Horus Tablets of Destiny Megaways",
+                "gameId": "70178",
+                "externalGameId": "380753",
+                "bpGameId": "BP_EyeOfHorusTabletsOfDestinyMegaways95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_eye_of_horus_tablets_of_destiny_megaways_296x209-001.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_eye_of_horus_tablets_of_destiny_megaways_1920x1200-001.webp"
+          },
+          {
+                "slug": "majestic-fury-power-5",
+                "name": "Majestic Fury Power 5",
+                "gameId": "70086",
+                "externalGameId": "380737",
+                "bpGameId": "BP_MajesticFuryPower595",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_majestic_fury_power_5_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_majestic_fury_power_5_1920x1200.webp"
+          },
+          {
+                "slug": "big-cat-gold",
+                "name": "Big Cat Gold",
+                "gameId": "70085",
+                "externalGameId": "380734",
+                "bpGameId": "BP_BigCatGold95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_big_cat_gold_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_big_cat_gold_1920x1200.webp"
+          },
+          {
+                "slug": "cash-strike-triple-fire",
+                "name": "Cash Strike Triple Fire",
+                "gameId": "69944",
+                "externalGameId": "380717",
+                "bpGameId": "BP_CashStrikeTripleFire95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_cash_strike_triple_fire_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_triple_cash_1920x1200_copy.webp"
+          },
+          {
+                "slug": "the-flintstones-2",
+                "name": "The Flintstones 2",
+                "gameId": "69943",
+                "externalGameId": "380713",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_the_flintstones_2_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_the_flintstones_2_1920x1200.webp"
+          },
+          {
+                "slug": "king-kong-cash-even-bigger-bananas-4",
+                "name": "King Kong Cash Even Bigger Bananas 4",
+                "gameId": "69777",
+                "externalGameId": "380706",
+                "bpGameId": "BP_KingKongCashEvenBiggerBananas495",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_king_kong_cash_even_bigger_bananas_4_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_king_kong_cash_even_bigger_bananas_4_1920x1200.webp"
+          },
+          {
+                "slug": "majestic-fury-megaways-unleashed",
+                "name": "Majestic Fury Megaways Unleashed",
+                "gameId": "69775",
+                "externalGameId": "380700",
+                "bpGameId": "BP_MajesticFuryUnleashed95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_majestic_fury_megaways_unleashed_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_majestic_fury_megaways_unleashed_1920x1200.webp"
+          },
+          {
+                "slug": "super-7-winner",
+                "name": "Super 7 Winner",
+                "gameId": "69776",
+                "externalGameId": "380703",
+                "bpGameId": "BP_Super7Winner95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_super_7_winner_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_super_7_winner_1920x1200.webp"
+          },
+          {
+                "slug": "dumb-and-dumber-route-to-riches",
+                "name": "Dumb and Dumber Route to Riches",
+                "gameId": "63284",
+                "externalGameId": "380693",
+                "bpGameId": "BP_DumbAndDumber95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_dumb_and_dumber_route_to_riches_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_dumb_and_dumber_route_to_riches_1920x1200.webp"
+          },
+          {
+                "slug": "big-catch-even-bigger-bass-2",
+                "name": "Big Catch Even Bigger Bass 2",
+                "gameId": "63239",
+                "externalGameId": "380686",
+                "bpGameId": "BP_BigCatchEvenBiggerBass295",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_big_catch_even_bigger_bass_2_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_big_catch_even_bigger_bass_2_1920x1200.webp"
+          },
+          {
+                "slug": "majestic-fury-win-stepper",
+                "name": "Majestic Fury Win Stepper",
+                "gameId": "63142",
+                "externalGameId": "380674",
+                "bpGameId": "BP_MajesticFuryWinStepper95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_majestic_fury_win_stepper_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_majestic_fury_win_stepper_1920x1200.webp"
+          },
+          {
+                "slug": "bullion-blitz",
+                "name": "Bullion Blitz",
+                "gameId": "63141",
+                "externalGameId": "380671",
+                "bpGameId": "BP_BullionBlitz95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_bullion_blitz_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_bullion_blitz_1920x1200.webp"
+          },
+          {
+                "slug": "blazing-cash",
+                "name": "Blazing Cash",
+                "gameId": "63227",
+                "externalGameId": "380666",
+                "bpGameId": "BP_BlazingCash95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_blazing_cash_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_blazing_cash_1920x1200.webp"
+          },
+          {
+                "slug": "kong-3-even-bigger-bonus",
+                "name": "King Kong Cash Even Bigger Bonus",
+                "gameId": "63012",
+                "externalGameId": "380662",
+                "bpGameId": "BP_KingKongCashEvenBiggerBonus95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_king_kong_cash_even_bigger_bonus_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_king_kong_cash_even_bigger_bonus_1920x1200.webp"
+          },
+          {
+                "slug": "cash-strike-win-boost-",
+                "name": "Cash Strike Win Boost ",
+                "gameId": "63013",
+                "externalGameId": "380663",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_cash_strike_win_boost_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_cash_strike_win_boost_1920x1200.webp"
+          },
+          {
+                "slug": "big-catch-even-bigger-bass",
+                "name": "Big Catch Even Bigger Bass",
+                "gameId": "62933",
+                "externalGameId": "380647",
+                "bpGameId": "BP_BigCatchEvenBiggerBass95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_big_catch_even_bigger_bass_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_big_catch_even_bigger_bass_1920x1200.webp"
+          },
+          {
+                "slug": "eye-of-horus-tablets-of-destiny",
+                "name": "Eye of Horus Tablets of Destiny",
+                "gameId": "62934",
+                "externalGameId": "380651",
+                "bpGameId": "BP_EyeOfHorusTabletsOfDestiny95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_eye_of_horus_tablets_of_destiny_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_eye_of_horus_tablets_of_destiny_1920x1200.webp"
+          },
+          {
+                "slug": "wolf-legend-spin-boost",
+                "name": "Wolf Legend Spin Boost",
+                "gameId": "62928",
+                "externalGameId": "380592",
+                "bpGameId": "BP_WolfLegendSpinBoost95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_wolf_legend_spin_boost_296x209-001.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_wolf_legend_spin_boost_1920x1200-001.webp"
+          },
+          {
+                "slug": "napoleon-megaways",
+                "name": "Napoleon Megaways",
+                "gameId": "62921",
+                "externalGameId": "380615",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_napoleon_megaways_296x209-001.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_napoleon_megaways_1920x1200-001.webp"
+          },
+          {
+                "slug": "cash-strike-hotstepper-megaways",
+                "name": "Cash Strike Hotstepper Megaways",
+                "gameId": "62932",
+                "externalGameId": "380642",
+                "bpGameId": "BP_CashStrikeHotStepperMegaways95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_cash_strike_hotstepper_megaways_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_cash_strike_hotstepper_megaways_1920x1200.webp"
+          },
+          {
+                "slug": "gold-strike-2",
+                "name": "Gold Strike 2",
+                "gameId": "62930",
+                "externalGameId": "380631",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_gold_strike_2_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_gold_strike_2_1920x1200.webp"
+          },
+          {
+                "slug": "king-of-the-west",
+                "name": "King of the West",
+                "gameId": "62926",
+                "externalGameId": "380215",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_king_of_the_west_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_king_of_the_west_1920x1200.webp"
+          },
+          {
+                "slug": "bison-rising-gold-strike",
+                "name": "Bison Rising Gold Strike",
+                "gameId": "62931",
+                "externalGameId": "380638",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_bison_rising_gold_strike_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_bison_rising_gold_strike_1920x1200.webp"
+          },
+          {
+                "slug": "eye-of-horus",
+                "name": "Eye of Horus",
+                "gameId": "62924",
+                "externalGameId": "380052",
+                "bpGameId": "BP_EyeofHorus94",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_eye_of_horus_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_eye_of_horus_1920x1200.webp"
+          },
+          {
+                "slug": "spirit-wolf-wins",
+                "name": "Spirit Wolf Wins",
+                "gameId": "62929",
+                "externalGameId": "380627",
+                "bpGameId": "BP_SpiritWolfWins95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_spirit_wolf_wins_296x209-001.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_spirit_wolf_wins_1920x1200-001.webp"
+          },
+          {
+                "slug": "saint-nicked-2",
+                "name": "Saint Nicked 2",
+                "gameId": "62519",
+                "externalGameId": "380621",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_saint_nicked_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_saint_nicked_1920x1200.webp"
+          },
+          {
+                "slug": "cash-strike-power-5",
+                "name": "Cash Strike Power 5",
+                "gameId": "62312",
+                "externalGameId": "380605",
+                "bpGameId": "BP_CashStrikePower596",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_cash_strike_power_5_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_cash_strike_power_5_1920x1200.webp"
+          },
+          {
+                "slug": "king-kong-cash-even-bigger-bananas-2",
+                "name": "King Kong Cash Even Bigger Bananas 2",
+                "gameId": "62278",
+                "externalGameId": "380601",
+                "bpGameId": "BP_KingKongCashEvenBiggerBananas295",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_king_kong_cash_even_bigger_bananas_2_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_king_kong_cash_even_bigger_bananas_2_1920x1200.webp"
+          },
+          {
+                "slug": "eagle-storm",
+                "name": "Eagle Storm",
+                "gameId": "62247",
+                "externalGameId": "380598",
+                "bpGameId": "BP_EagleStorm96",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_eagle_storm_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_eagle_storm_1920x1200.webp"
+          },
+          {
+                "slug": "bigger-catch-bass-fishing",
+                "name": "Bigger Catch Bass Fishing",
+                "gameId": "62224",
+                "externalGameId": "380596",
+                "bpGameId": "BP_BiggerCatchBassFishing95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_bigger_catch_bass_fishing_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_bigger_catch_bass_fishing_1920x1200.webp"
+          },
+          {
+                "slug": "majestic-fury-megaways",
+                "name": "Majestic Fury Megaways",
+                "gameId": "62193",
+                "externalGameId": "380589",
+                "bpGameId": "BP_MajesticFury95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_majestic_fury_megaways_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_majestic_fury_megaways_1920x1200.webp"
+          },
+          {
+                "slug": "rick-and-morty-strike-back",
+                "name": "Rick And Morty Strike Back",
+                "gameId": "61966",
+                "externalGameId": "380579",
+                "bpGameId": "BP_RickAndMortyStrikeBack95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_rick_and_morty_strike_back_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_rick_and_morty_strike_back_1920x1200.webp"
+          },
+          {
+                "slug": "trailblazer",
+                "name": "Trailblazer",
+                "gameId": "61823",
+                "externalGameId": "380585",
+                "bpGameId": "BP_Trailblazer95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_trailblazer_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_trailblazer_1920x1200.webp"
+          },
+          {
+                "slug": "king-kong-cash-dj-prime8",
+                "name": "King Kong Cash DJ Prime8",
+                "gameId": "61692",
+                "externalGameId": "380568",
+                "bpGameId": "BP_KingKongCashDJPrime895",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_king_kong_cash_dj_prime8_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_king_kong_cash_dj_prime8_1920x1200.webp"
+          },
+          {
+                "slug": "cash-strike-hot-stepper",
+                "name": "Cash Strike Hot Stepper",
+                "gameId": "61646",
+                "externalGameId": "380564",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_cash_strike_hot_stepper_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_cash_strike_hot_stepper_1920x1200.webp"
+          },
+          {
+                "slug": "ted-2-after-party",
+                "name": "Ted 2 After Party",
+                "gameId": "61632",
+                "externalGameId": "380560",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_ted_2_after_party_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_ted_2_after_party_1920x1200.webp"
+          },
+          {
+                "slug": "cashpots-blazinator",
+                "name": "Cashpots Blazinator",
+                "gameId": "61365",
+                "externalGameId": "380554",
+                "ogsGameId": "380553",
+                "bpGameId": "BP_CashpotsBlazinator93",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_cashpots_blazinator_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_cashpots_blazinator_1920x1200.webp"
+          },
+          {
+                "slug": "king-kong-splash",
+                "name": "King Kong Splash",
+                "gameId": "70820",
+                "externalGameId": "380940",
+                "bpGameId": "BP_KingKongSplash95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_king_kong_splash_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_king_kong_splash_1920x1200.webp"
+          },
+          {
+                "slug": "plenty-o-fish",
+                "name": "Plenty O Fish",
+                "gameId": "61320",
+                "externalGameId": "380546",
+                "bpGameId": "BP_PlentyOFish96",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_plenty_o_fish_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_plenty_o_fish_1920x1200.webp"
+          },
+          {
+                "slug": "the-goonies-megaways",
+                "name": "The Goonies Megaways",
+                "gameId": "61209",
+                "externalGameId": "380534",
+                "bpGameId": "BP_TheGooniesMegaways95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_the_goonies_megaways_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_the_goonies_megaways_1920x1200.webp"
+          },
+          {
+                "slug": "crabbin-for-cash-megaways",
+                "name": "Crabbin For Cash Megaways",
+                "gameId": "61174",
+                "externalGameId": "380530",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_crabbin_for_cash_megaways_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_crabbin_for_cash_megaways_1920x1200.webp"
+          },
+          {
+                "slug": "777-deluxe",
+                "name": "777 Deluxe",
+                "gameId": "61152",
+                "externalGameId": "380522",
+                "bpGameId": "BP_777Deluxe95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_777_deluxe_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_777_deluxe_1920x1200.webp"
+          },
+          {
+                "slug": "bankin-more-bacon",
+                "name": "Bankin More Bacon",
+                "gameId": "61114",
+                "externalGameId": "380514",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_bankin_more_bacon_296x209_new.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_bankin_more_bacon_1920x1200_new.webp"
+          },
+          {
+                "slug": "bounty-hunter-unchained",
+                "name": "Bounty Hunter Unchained",
+                "gameId": "61096",
+                "externalGameId": "380519",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_bounty_hunter_unchained_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_bounty_hunter_unchained_1920x1200.webp"
+          },
+          {
+                "slug": "cash-strike",
+                "name": "Cash Strike",
+                "gameId": "61067",
+                "externalGameId": "380509",
+                "bpGameId": "BP_CashStrike96",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_cash_strike_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_cash_strike_1920x1200.webp"
+          },
+          {
+                "slug": "big-money-megaways",
+                "name": "Big Money Megaways",
+                "gameId": "60788",
+                "externalGameId": "380508",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_big_money_megaways_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_big_money_megaways_1920x1200.webp"
+          },
+          {
+                "slug": "gold-strike",
+                "name": "Gold Strike",
+                "gameId": "60758",
+                "externalGameId": "380503",
+                "bpGameId": "BP_GoldStrike96",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_gold_strike_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_gold_strike_1920x1200.webp"
+          },
+          {
+                "slug": "luck-o-the-irish-fortune-play-3",
+                "name": "Luck O The Irish Fortune Play 3",
+                "gameId": "60607",
+                "externalGameId": "380492",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_luck_o_the_irish_fortune_play_3_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_luck_o_the_irish_fortune_play_3_1920x1200.webp"
+          },
+          {
+                "slug": "fishin-frenzy-christmas",
+                "name": "Fishin Frenzy Christmas",
+                "gameId": "60490",
+                "externalGameId": "380479",
+                "bpGameId": "BP_FishingFrenzyChristmas95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_fishing_frenzy_christmas_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_fishing_frenzy_christmas_1920x1200.webp"
+          },
+          {
+                "slug": "crabbin-for-christmas",
+                "name": "Crabbin For Christmas",
+                "gameId": "60460",
+                "externalGameId": "380470",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_crabbin_for_christmas_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_crabbin_for_christmas_1920x1200.webp"
+          },
+          {
+                "slug": "cash-strike-power-up",
+                "name": "Cash Strike Power Up",
+                "gameId": "63283",
+                "externalGameId": "380681",
+                "bpGameId": "BP_CashStrikePowerUp96",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_cash_strike_power_up_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_cash_strike_power_up_1920x1200.webp"
+          },
+          {
+                "slug": "maradona-el-pibe-de-oro",
+                "name": "Maradona El Pibe De Oro",
+                "gameId": "59299",
+                "externalGameId": "380463",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_maradona_el_pibe_de_oro_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_maradona_el_pibe_de_oro_1920x1200.webp"
+          },
+          {
+                "slug": "napoleon-2-fat-stacks",
+                "name": "Napoleon 2 Fat Stacks",
+                "gameId": "59298",
+                "externalGameId": "380461",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_napoleon_2_fat_stacks_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_napoleon_2_fat_stacks_1920x1200.webp"
+          },
+          {
+                "slug": "king-kong-cash-even-bigger-bananas",
+                "name": "King Kong Cash Even Bigger Bananas",
+                "gameId": "59194",
+                "externalGameId": "380457",
+                "bpGameId": "BP_KingKongCashEvenBiggerBananas96",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_king_kong_cash_even_bigger_bananas_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_king_kong_cash_even_bigger_bananas_1920x1200.webp"
+          },
+          {
+                "slug": "big-catch-bass-fishing-megaways",
+                "name": "Big Catch Bass Fishing Megaways",
+                "gameId": "59161",
+                "externalGameId": "380452",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_big_catch_bass_fishing_megaways_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_big_catch_bass_fishing_megaways_1920x1200.webp"
+          },
+          {
+                "slug": "crabbin-for-cash-extra-big-splash",
+                "name": "Crabbin For Cash Extra Big Cash",
+                "gameId": "59130",
+                "externalGameId": "380446",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_crabbin_for_cash_extra_big_splash_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_crabbin_for_cash_extra_big_splash_1920x1200.webp"
+          },
+          {
+                "slug": "eye-of-horus-rise-of-egypt",
+                "name": "Eye of Horus Rise of Egypt",
+                "gameId": "59103",
+                "externalGameId": "380441",
+                "bpGameId": "BP_EyeOfHorusRiseOfEgypt95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/thumbnail_eye_of_horus_rise_of_egypt_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/background_eye_of_horus_rise_of_egypt_1920x1200.webp"
+          },
+          {
+                "slug": "the-goonies-hey-you-guys",
+                "name": "The Goonies Hey You Guys",
+                "gameId": "59049",
+                "externalGameId": "380438",
+                "bpGameId": "BP_TheGooniesHeyYouGuys95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_the_goonies_hey_you_guys_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_the_goonies_hey_you_guys_1920x1200.webp"
+          },
+          {
+                "slug": "rise-of-atlantis-2",
+                "name": "Rise of Atlantis 2",
+                "gameId": "59024",
+                "externalGameId": "380436",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_rise_of_atlantis_2_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_rise_of_atlantis_2_1920x1200.webp"
+          },
+          {
+                "slug": "diamond-mine-2-megaways",
+                "name": "Diamond Mine 2 Megaways",
+                "gameId": "58877",
+                "externalGameId": "380427",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_diamond_mine_2_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_diamond_mine_2_1920x1200.webp"
+          },
+          {
+                "slug": "bon-bomb-bonanza",
+                "name": "Bon Bomb Bonanza",
+                "gameId": "58878",
+                "externalGameId": "380430",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_bon_bomb_bonanza_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_bon_bomb_bonanza_1920x1200.webp"
+          },
+          {
+                "slug": "big-catch-bass-fishing",
+                "name": "Big Catch Bass Fishing",
+                "gameId": "58813",
+                "externalGameId": "380415",
+                "bpGameId": "BP_BigCatchBassFishing95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_big_catch_bass_fishing_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_big_catch_bass_fishing_1920x1200.webp"
+          },
+          {
+                "slug": "eye-of-horus-golden-tablet-megaways",
+                "name": "Eye of Horus Golden Tablet Megaways",
+                "gameId": "58769",
+                "externalGameId": "380409",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_eye_of_horus_golden_tablet_megaways_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_eye_of_horus_golden_tablet_megaways_1920x1200.webp"
+          },
+          {
+                "slug": "viking-fury",
+                "name": "Viking Fury",
+                "gameId": "58725",
+                "externalGameId": "380405",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_viking_fury_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_viking_fury_1920x1200.webp"
+          },
+          {
+                "slug": "fishin-frenzy-the-big-splash",
+                "name": "Fishin Frenzy The Big Splash",
+                "gameId": "58055",
+                "externalGameId": "380396",
+                "bpGameId": "BP_FishingFrenzyTheBigSplash95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2023/APRIL/royalcasino_thumbnail_fishin_frenzy_the_big_splash_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2023/APRIL/royalcasino_background_fishin_frenzy_the_big_splash_1920x1200.webp"
+          },
+          {
+                "slug": "treasures-of-the-dead",
+                "name": "Treasures of the Dead",
+                "gameId": "57983",
+                "externalGameId": "380379",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2023/MARCH/royalcasino_thumbnail_treasures_of_the_dead_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2023/MARCH/royalcasino_background_treasures_of_the_dead_1920x1200.webp"
+          },
+          {
+                "slug": "fishin-frenzy-even-bigger-catch",
+                "name": "Fishin Frenzy Even Bigger Catch",
+                "gameId": "57934",
+                "externalGameId": "380375",
+                "bpGameId": "BP_FishingFrenzyEvenBiggerCatch95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2023/FEBRUARY/royalcasino_thumbnail_fishin_frenzy_even_bigger_catch_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2023/FEBRUARY/royalcasino_background_fishin_frenzy_even_bigger_catch_1920x1200.webp"
+          },
+          {
+                "slug": "rise-of-atlantis",
+                "name": "Rise of Atlantis",
+                "gameId": "57878",
+                "externalGameId": "380367",
+                "bpGameId": "BP_RiseOfAtlantis96",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2023/JANUARY/royalcasino_thumbnail_rise_of_atlantis_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2023/JANUARY/royalcasino_background_rise_of_atlantis_1920x1200.webp"
+          },
+          {
+                "slug": "saint-nicked",
+                "name": "Saint Nicked",
+                "gameId": "57640",
+                "externalGameId": "380360",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2022/NOVEMBER_NEW/royalcasino_thumbnail_saint_nicked_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2022/NOVEMBER_NEW/royalcasino_background_saint_nicked_1920x1200.webp"
+          },
+          {
+                "slug": "maradona",
+                "name": "Maradona",
+                "gameId": "57619",
+                "externalGameId": "380358",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2022/NOVEMBER_NEW/royalcasino_thumbnail_maradona_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2022/NOVEMBER_NEW/royalcasino_background_maradona_1920x1200.webp"
+          },
+          {
+                "slug": "genie-jackpots-big-spin-frenzy",
+                "name": "Genie Jackpots Big Spin Frenzy",
+                "gameId": "57456",
+                "externalGameId": "380339",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2022/AUGUST/royalcasino_thumbnail_Genie_jackpots_bigspinfrenzy_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2022/AUGUST/royalcasino_background_Genie_jackpots_bigspinfrenzy_1920x1200.webp"
+          },
+          {
+                "slug": "primal-megaways",
+                "name": "Primal Megaways",
+                "gameId": "56252",
+                "externalGameId": "380089",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-primal.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-primal.webp"
+          },
+          {
+                "slug": "legacy-of-the-gods-megaways",
+                "name": "Legacy of the Gods Megaways",
+                "gameId": "56283",
+                "externalGameId": "380159",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-legacy_of_the_gods_MW.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-legacy_of_the_gods_MW.webp"
+          },
+          {
+                "slug": "vikings-unleashed-megaways",
+                "name": "Vikings Unleashed Megaways",
+                "gameId": "56253",
+                "externalGameId": "380091",
+                "bpGameId": "BP_VikingsUnleashedMegaways",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-vikings_unleashed.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-vikings_unleashed.webp"
+          },
+          {
+                "slug": "wish-upon-a-jackpot-megaways",
+                "name": "Wish Upon a Jackpot Megaways",
+                "gameId": "56277",
+                "externalGameId": "380148",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-wish_upon_a_jackpot_MW.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-wish_upon_a_jackpot_MW.webp"
+          },
+          {
+                "slug": "legacy-of-ra-megaways",
+                "name": "Legacy of Ra Megaways",
+                "gameId": "56265",
+                "externalGameId": "380116",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-legacy_of_ra_MW.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-legacy_of_ra_MW.webp"
+          },
+          {
+                "slug": "eye-of-horus-megaways",
+                "name": "Eye of Horus Megaways",
+                "gameId": "56272",
+                "externalGameId": "380129",
+                "bpGameId": "BP_EyeOfHorusMegaways93",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-eye_of_horus_MW.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-eye_of_horus_MW.webp"
+          },
+          {
+                "slug": "sweet-success-megaways",
+                "name": "Sweet Success Megaways",
+                "gameId": "56275",
+                "externalGameId": "380143",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-sweet_success_MW.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-sweet_success_MW.webp"
+          },
+          {
+                "slug": "barx-safe-cracker-megaways",
+                "name": "BarX Safe Cracker Megaways",
+                "gameId": "56269",
+                "externalGameId": "380126",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-bar_X_safecracker_MW.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-bar_X_safecracker_MW.webp"
+          },
+          {
+                "slug": "lightning-strike",
+                "name": "Lightning Strike",
+                "gameId": "56255",
+                "externalGameId": "380095",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-lightning_strike.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-lightning_strike.webp"
+          },
+          {
+                "slug": "spins-o-gold-fortune-play",
+                "name": "Spins O Gold Fortune Play",
+                "gameId": "57425",
+                "externalGameId": "380336",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2022/JULY/royalcasino_thumbnail_SpinsOGold_FortunePlay_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2022/JULY/royalcasino_backgroundSpinsOGold_FortunePlay_1920x1200.webp"
+          },
+          {
+                "slug": "bon-bomb-lux-pots-megaways",
+                "name": "Bon Bomb Lux Pots",
+                "gameId": "57413",
+                "externalGameId": "380335",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2022/JULY/royalcasino_thumbnail_Bon_Bomb_Lux_Pots_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2022/JULY/royalcasino_backgroundBon_Bomb_Lux_Pots_1920x1200.webp"
+          },
+          {
+                "slug": "7s-deluxe-wild-fortune-play",
+                "name": "7s Deluxe Wild Fortune Play",
+                "gameId": "57385",
+                "externalGameId": "380332",
+                "bpGameId": "BP_7sDeluxeWildFortunePlay96",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2022/JULY/royalcasino_thumbnail_7sDeluxe_Wild_FortunePlay_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2022/JULY/royalcasino_background_7sDeluxe_Wild_FortunePlay_1920x1200.webp"
+          },
+          {
+                "slug": "into-the-wild-megaways",
+                "name": "Into the Wild Megaways",
+                "gameId": "57210",
+                "externalGameId": "380329",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2022/JUNE/royalcasino_thumbnail_IntoTheWild_Megaways_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2022/JUNE/royalcasino_background_IntoTheWild_Megaways_1920x1200.webp"
+          },
+          {
+                "slug": "lucky-nuggets-megaways",
+                "name": "Lucky Nuggets Megaways",
+                "gameId": "57163",
+                "externalGameId": "380323",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2022/MAY/royalcasino_thumbnail_Lucky_nuggets_megaways_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2022/MAY/royalcasino_background_Lucky_nuggets_megaways_1920x1200.webp"
+          },
+          {
+                "slug": "bison-bonanza",
+                "name": "Bison Bonanza",
+                "gameId": "57092",
+                "externalGameId": "380316",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2022/APRIL/royalcasino_thumbnail_Bison_Bonanza_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2022/APRIL/royalcasino_background_Bison_Bonanza_1920x1200.webp"
+          },
+          {
+                "slug": "fishin-frenzy-fortune-spins",
+                "name": "Fishin Frenzy Fortune Spins",
+                "gameId": "56914",
+                "externalGameId": "380299",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2021/FEBRUARY/royalcasino_thumbnail_Fishin_Frenzy_Fortune_Spins_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2021/FEBRUARY/royalcasino_background_Fishin_Frenzy_Fortune_Spins_1920x1200.webp"
+          },
+          {
+                "slug": "fishin-frenzy-the-big-catch-megaways",
+                "name": "Fishin Frenzy The Big Catch Megaways",
+                "gameId": "57071",
+                "externalGameId": "380311",
+                "bpGameId": "BP_FishingFrenzyBigCatchMegaways96",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2022/MARCH/royalcasino_thumbnail_FishinFrenzy_TheBigCatch_Megaways_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2022/MARCH/royalcasino_background_FishinFrenzy_TheBigCatch_Megaways_1920x1200.webp"
+          },
+          {
+                "slug": "gold-strike-bonanza",
+                "name": "Gold Strike Bonanza",
+                "gameId": "56883",
+                "externalGameId": "380264",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2021/JANUARY/royalcasino_thumbnail_gold_strike _bonanza_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2021/JANUARY/gold_strike_b.webp"
+          },
+          {
+                "slug": "king-kong-cashpots",
+                "name": "King Kong Cashpots",
+                "gameId": "56815",
+                "externalGameId": "380255",
+                "bpGameId": "BP_KingKongCashpots",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2021/NOVEMBER/thumbnail-king_kong_cashpots.jpg",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2021/NOVEMBER/background-king_kong_cashpots.jpg"
+          },
+          {
+                "slug": "eternal-phoenix-premium-play",
+                "name": "Eternal Phoenix Premium Play",
+                "gameId": "56706",
+                "externalGameId": "380248",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2021/SEPTEMBER/thumbnail-eternal_phoenix.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2021/SEPTEMBER/background-eternal_phoenix_premium_play.webp"
+          },
+          {
+                "slug": "7s-deluxe-repeater",
+                "name": "7s Deluxe Repeater",
+                "gameId": "56682",
+                "externalGameId": "380241",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2021/AUGUST/thumbnail-7s_deluxe_repeater.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2021/AUGUST/background-7s_deluxe_repeater.webp"
+          },
+          {
+                "slug": "fishin-frenzy-prize-line",
+                "name": "Fishin Frenzy Prize Line",
+                "gameId": "56513",
+                "externalGameId": "380204",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2021/thumbnail-fishin_frenzy_prize_lines.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2021/background-fishin_frenzy_prize_lines.webp"
+          },
+          {
+                "slug": "almighty-mustang-express",
+                "name": "Almighty Mustang Express",
+                "gameId": "70301",
+                "externalGameId": "380765",
+                "bpGameId": "BP_AlmightyMustangExpress95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_almighty_mustang_express_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_almighty_mustang_express_1920x1200.webp"
+          },
+          {
+                "slug": "voodoo-temple",
+                "name": "Voodoo Temple",
+                "gameId": "57150",
+                "externalGameId": "380321",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2022/MAY/royalcasino_thumbnail_Voodoo_Temple_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2022/MAY/royalcasino_background_Voodoo_Temple_1920x1200.webp"
+          },
+          {
+                "slug": "safari-gold-megaways",
+                "name": "Safari Gold Megaways",
+                "gameId": "56271",
+                "externalGameId": "380128",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-safari_gold_MW.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-safari_gold_MW.webp"
+          },
+          {
+                "slug": "diamond-mine-megaways",
+                "name": "Diamond Mine Megaways",
+                "gameId": "56245",
+                "externalGameId": "380071",
+                "bpGameId": "BP_DiamondMine93",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-diamond_mine.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-diamond_mine.webp"
+          },
+          {
+                "slug": "return-of-kong-megaways",
+                "name": "Return of Kong Megaways",
+                "gameId": "56264",
+                "externalGameId": "380115",
+                "bpGameId": "BP_ReturnOfKongMegaways",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-return_of_kong_MW.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-return_of_kong_MW.webp"
+          },
+          {
+                "slug": "napoleon",
+                "name": "Napoleon",
+                "gameId": "56250",
+                "externalGameId": "380083",
+                "bpGameId": "BP_Napoleon",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-napoleon.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-napoleon.webp"
+          },
+          {
+                "slug": "wolf-legend-megaways",
+                "name": "Wolf Legend",
+                "gameId": "56259",
+                "externalGameId": "380104",
+                "bpGameId": "BP_WolfLegendMegaways93",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-wolf_legend.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-wolf_legend.webp"
+          },
+          {
+                "slug": "gorilla-gold-megaways",
+                "name": "Gorilla Gold 4",
+                "gameId": "56280",
+                "externalGameId": "380153",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-gorilla_gold.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-gorilla_gold.webp"
+          },
+          {
+                "slug": "genie-jackpots-megaways",
+                "name": "Genie Megaways",
+                "gameId": "56249",
+                "externalGameId": "380080",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-genie_MW.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-genie_MW.webp"
+          },
+          {
+                "slug": "dragon-fall",
+                "name": "Dragon Fall",
+                "gameId": "56270",
+                "externalGameId": "380127",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-dragon_fall.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-dragon_fall.webp"
+          },
+          {
+                "slug": "bankin-bacon",
+                "name": "Bankin Bacon",
+                "gameId": "56725",
+                "externalGameId": "380250",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2021/OCTOBER/thumbnail-bankin_bacon.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2021/OCTOBER/background-bankin_bacon.webp"
+          },
+          {
+                "slug": "cop-the-lot-megaways-power-play",
+                "name": "Cop The Lot Megaways Power Play",
+                "gameId": "63011",
+                "externalGameId": "380657",
+                "bpGameId": "BP_CopTheLotMegawaysPP95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_cop_the_lot_megaways_power_play_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_cop_the_lot_megaways_power_play_1920x1200.webp"
+          },
+          {
+                "slug": "diamond-mine-extra-gold",
+                "name": "Diamond Mine Extra Gold",
+                "gameId": "56273",
+                "externalGameId": "380140",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-diamond_mine_extra_gold.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-diamond_mine_extra_gold.webp"
+          },
+          {
+                "slug": "big-money-frenzy",
+                "name": "Big Money Frenzy",
+                "gameId": "56443",
+                "externalGameId": "380196",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-big_money_frenzy.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-big_money_frenzy.webp"
+          },
+          {
+                "slug": "pirates-frenzy",
+                "name": "Pirates Frenzy",
+                "gameId": "56276",
+                "externalGameId": "380145",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-pirate_-frenzy.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-pirate_-frenzy.webp"
+          },
+          {
+                "slug": "fishin-frenzy-megaways",
+                "name": "Fishin Frenzy Megaways",
+                "gameId": "56260",
+                "externalGameId": "380105",
+                "bpGameId": "BP_FishingFrenzyMegaways92",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-fishin_frenzy_MW.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-fishin_frenzy_MW.webp"
+          },
+          {
+                "slug": "big-catch-bass-fishing-christmas",
+                "name": "Big Catch Bass Fishing Christmas",
+                "gameId": "62631",
+                "externalGameId": "380636",
+                "bpGameId": "BP_BigCatchBassFishingXmas93",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/games/royalcasino_thumbnail_big_catch_bass_fishing_christmas_296x209.webp",
+                "background": "https://api.royalcasino.dk/media/games/royalcasino_background_big_catch_bass_fishing_christmas_1920x1200.webp"
+          },
+          {
+                "slug": "wish-upon-a-leprechaun-megaways",
+                "name": "Wish Upon A Leprechaun Megaways",
+                "gameId": "56290",
+                "externalGameId": "380135",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-wish_upon_a_leprechaun_MW.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-wish_upon_a_leprechaun_MW.webp"
+          },
+          {
+                "slug": "7s-deluxe",
+                "name": "7s Deluxe",
+                "gameId": "56281",
+                "externalGameId": "380155",
+                "bpGameId": "BP_Sevens92",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-7s_deluxe.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-7s_deluxe.webp"
+          },
+          {
+                "slug": "wish-upon-a-jackpot",
+                "name": "Wish Upon A Jackpot",
+                "gameId": "56235",
+                "externalGameId": "380002",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-wish_upon_a_jackpot.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-wish_upon_a_jackpot.webp"
+          },
+          {
+                "slug": "fortunes-of-sparta",
+                "name": "Legend Of Sparta",
+                "gameId": "56236",
+                "externalGameId": "380005",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-fortune_of_sparta.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-fortune_of_sparta.webp"
+          },
+          {
+                "slug": "king-kong-cash",
+                "name": "King Kong Cash",
+                "gameId": "56239",
+                "externalGameId": "380021",
+                "bpGameId": "BP_KingKongCash",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-king_kong_cash.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-king_kong_cash.webp"
+          },
+          {
+                "slug": "fishin-frenzy",
+                "name": "Fishin Frenzy",
+                "gameId": "56286",
+                "externalGameId": "380180",
+                "bpGameId": "BP_FishingFrenzy94",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-fishin_frenzy_4.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-fishin_frenzy_4.webp"
+          },
+          {
+                "slug": "rick-and-morty-megaways",
+                "name": "Rick and Morty Megaways",
+                "gameId": "56278",
+                "externalGameId": "380149",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-rick_and_morty_MW.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-rick_and_morty_MW.webp"
+          },
+          {
+                "slug": "luck-o-the-irish-fortune-spins-2",
+                "name": "Luck O the Irish Fortune Spins 2",
+                "gameId": "56630",
+                "externalGameId": "380218",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2021/JULY/thumbnail-luck_of_the_irish_fortune_spins_2.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2021/JULY/background-luck_of_the_irish_fortune_spins_2.webp"
+          },
+          {
+                "slug": "eye-of-dead",
+                "name": "Eye of Dead",
+                "gameId": "56504",
+                "externalGameId": "380206",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2021/thumbnail-eye_of_dead.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2021/background-eye_of_dead.webp"
+          },
+          {
+                "slug": "luck-o-the-irish-gold-spins",
+                "name": "Luck O The Irish Gold Spins",
+                "gameId": "56782",
+                "externalGameId": "380254",
+                "bpGameId": "BP_LOTIGoldSpins93",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2021/NOVEMBER/thumbnail-luck_o_the_irish_gold_spins-1.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2021/NOVEMBER/background-luck_o_the_irish_gold_spins-1.webp"
+          },
+          {
+                "slug": "beavis-and-butthead",
+                "name": "Beavis and Butthead",
+                "gameId": "56263",
+                "externalGameId": "380112",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-beavis_butthead.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-beavis_butthead.webp"
+          },
+          {
+                "slug": "el-jackpotto",
+                "name": "El Jackpotto",
+                "gameId": "56241",
+                "externalGameId": "380039",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-el_jackpotto.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-el_jackpotto.webp"
+          },
+          {
+                "slug": "rolling-in-gold",
+                "name": "Rolling in Gold",
+                "gameId": "56465",
+                "externalGameId": "380198",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-rolling_in_gold.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-rolling_in_gold.webp"
+          },
+          {
+                "slug": "the-goonies-return",
+                "name": "The Goonies Return",
+                "gameId": "56723",
+                "externalGameId": "380208",
+                "bpGameId": "BP_TheGooniesReturn",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2021/SEPTEMBER/thumbnail-the_goonies_return.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2021/SEPTEMBER/background-the_goonies_return.webp"
+          },
+          {
+                "slug": "ted-megaways",
+                "name": "Ted Megaways",
+                "gameId": "56234",
+                "externalGameId": "380165",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-ted_MW.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-ted_MW.webp"
+          },
+          {
+                "slug": "genie-jackpots-wishmaker",
+                "name": "Genie Wishmaker",
+                "gameId": "56285",
+                "externalGameId": "380169",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-genie_wishmaker.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-genie_wishmaker.webp"
+          },
+          {
+                "slug": "the-goonies",
+                "name": "The Goonies",
+                "gameId": "56251",
+                "externalGameId": "380086",
+                "bpGameId": "BP_TheGoonies93",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-the_goonies.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-the_goonies.webp"
+          },
+          {
+                "slug": "eye-of-horus-the-golden-tablet",
+                "name": "Eye of Horus The Golden Tablet",
+                "gameId": "56743",
+                "externalGameId": "380252",
+                "bpGameId": "BP_EyeOfHorusTheGoldenTablet95",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2021/OCTOBER/thumbnail-eye_of_horus_the_golden_tablet.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2021/OCTOBER/background-eye_of_horus_the_golden_tablet.webp"
+          },
+          {
+                "slug": "rick-and-morty-wubba-lubba-dub",
+                "name": "Rick And Morty Wubba Lubba Dub",
+                "gameId": "56339",
+                "externalGameId": "380186",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-rick_and_morty_wubba_lubba_dub.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-rick_and_morty_wubba_lubba_dub.webp"
+          },
+          {
+                "slug": "inspector-gadget",
+                "name": "Inspector Gadget",
+                "gameId": "56243",
+                "externalGameId": "380059",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-inspector_gadget.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-inspector_gadget.webp"
+          },
+          {
+                "slug": "hope-diamond",
+                "name": "Hope Diamond",
+                "gameId": "56331",
+                "externalGameId": "380182",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-hope_diamond.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-hope_diamond.webp"
+          },
+          {
+                "slug": "lucky-pharoh",
+                "name": "Lucky Pharoh",
+                "gameId": "56244",
+                "externalGameId": "380063",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-lucky_pharaoh.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-lucky_pharaoh.webp"
+          },
+          {
+                "slug": "crypt-of-the-dead",
+                "name": "Crypt of the Dead",
+                "gameId": "56527",
+                "externalGameId": "380209",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2021/May/thumbnail-crypt_of_the_dead.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2021/May/background-crypt_of_the_dead.webp"
+          },
+          {
+                "slug": "fishin-frenzy-big-catch",
+                "name": "Fishin Frenzy Big Catch",
+                "gameId": "56614",
+                "externalGameId": "380217",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/ASSETS_2021/JUNE/thumbnail-fishing_frenzy_big_catch.webp",
+                "background": "https://api.royalcasino.dk/media/Default/ASSETS_2021/JUNE/background-fishing_frenzy_big_catch.webp"
+          },
+          {
+                "slug": "ted",
+                "name": "Ted",
+                "gameId": "56240",
+                "externalGameId": "380036",
+                "bpGameId": "BP_Ted",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-ted.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-ted.webp"
+          },
+          {
+                "slug": "world-darts-championship",
+                "name": "World Darts Championship",
+                "gameId": "56448",
+                "externalGameId": "380197",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-world_dart_championship.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-world_dart_championship.webp"
+          },
+          {
+                "slug": "bison-rising-megaways",
+                "name": "Buffalo Rising Megaways",
+                "gameId": "56289",
+                "externalGameId": "380085",
+                "bpGameId": "BP_BisonRisingMegaways93",
+                "provider": "NYX",
+                "thumbnail": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Mixed/thumbnail-buffalo_rising_MW.webp",
+                "background": "https://api.royalcasino.dk/media/Default/Games/thumbnail/Backgrounds/background-buffalo_rising_MW.webp"
+          }
+    ];
+
+    const els = {
+      app: document.querySelector("#app"),
+      games: document.querySelector("#games"),
+      search: document.querySelector("#search"),
+      empty: document.querySelector("#empty"),
+      player: document.querySelector("#player"),
+      title: document.querySelector("#title"),
+      subtitle: document.querySelector("#subtitle"),
+      open: document.querySelector("#open"),
+      source: document.querySelector("#source"),
+      reload: document.querySelector("#reload"),
+      back: document.querySelector("#back"),
+      stage: document.querySelector("#stage"),
+      device: document.querySelector("#device"),
+      remote: document.querySelector("#remote")
+    };
+
+    let selected = null;
+    let mode = "auto";
+    let lastFocusedCardSlug = null;
+    let remoteMode = document.documentElement.classList.contains("tv-mode");
+
+    function infoUrl(game) {
+      if (game.sourceUrl) return game.sourceUrl;
+      if (game.directUrl) return game.directUrl;
+      return `https://www.royalcasino.dk/spilleautomater/spil-for-sjov/${game.slug}`;
+    }
+
+    function currentDevice() {
+      if (mode !== "auto") return mode === "mobile" ? "Mobile" : "Desktop";
+      return matchMedia("(max-width: 760px)").matches ? "Mobile" : "Desktop";
+    }
+
+    function deviceLabel() {
+      return currentDevice();
+    }
+
+    function registerSamsungKeys() {
+      try {
+        if (!window.tizen || !tizen.tvinputdevice) return;
+        [
+          "ArrowLeft",
+          "ArrowRight",
+          "ArrowUp",
+          "ArrowDown",
+          "Enter",
+          "Return",
+          "Exit",
+          "ColorF0Red",
+          "ColorF3Blue"
+        ].forEach(key => {
+          try {
+            tizen.tvinputdevice.registerKey(key);
+          } catch (error) {}
+        });
+      } catch (error) {}
+    }
+
+    function remoteKey(event) {
+      const code = event.keyCode || event.which || event.detail || 0;
+      const key = event.key || "";
+      const codeName = event.code || "";
+      if (key === "ArrowLeft" || code === 37) return "left";
+      if (key === "ArrowUp" || code === 38) return "up";
+      if (key === "ArrowRight" || code === 39) return "right";
+      if (key === "ArrowDown" || code === 40) return "down";
+      if (key === "Enter" || key === "OK" || key === "Accept" || codeName === "Enter" || code === 13 || code === 29443) return "enter";
+      if (key === "Escape" || key === "Backspace" || key === "BrowserBack" || key === "Return" || code === 8 || code === 27 || code === 461 || code === 10009 || code === 88) return "back";
+      if (key === "Exit" || code === 10182) return "back";
+      if (key === "ColorF0Red" || code === 403) return "back";
+      if (key === "ColorF3Blue" || code === 406) return "remote";
+      if (key.toLowerCase && key.toLowerCase() === "r") return "remote";
+      return "";
+    }
+
+    function primeRemoteFocus() {
+      if (!remoteMode || els.app.classList.contains("playing")) return;
+      if (!document.activeElement || document.activeElement === document.body || document.activeElement === document.documentElement || document.activeElement === els.remote) {
+        focusCard(cardBySlug(lastFocusedCardSlug) || firstCard());
+      }
+    }
+
+    function setRemoteMode(enabled, persist) {
+      remoteMode = enabled;
+      document.documentElement.classList.toggle("tv-mode", enabled);
+      els.remote.textContent = enabled ? "Remote" : "Mouse";
+      els.remote.setAttribute("aria-pressed", enabled ? "true" : "false");
+      if (persist !== false) {
+        try {
+          localStorage.setItem("funbetsRemoteMode", enabled ? "1" : "0");
+        } catch (error) {}
+      }
+      if (enabled) {
+        registerSamsungKeys();
+        document.body.tabIndex = -1;
+        els.app.tabIndex = -1;
+        els.search.blur();
+        requestAnimationFrame(() => focusCard(cardBySlug(lastFocusedCardSlug) || firstCard()));
+        setTimeout(primeRemoteFocus, 150);
+        setTimeout(primeRemoteFocus, 650);
+      } else {
+        clearRemoteFocus();
+      }
+    }
+
+    function launchUrl(game) {
+      if (game.directUrl) return game.directUrl;
+      if (!game.bpGameId) return infoUrl(game);
+      const inner = "https://nyxmaltargs.blueprintgaming.com/loader/?envid=eur";
+      const outer = new URL("https://nyxmaltargs.blueprintgaming.com/loader/");
+      outer.searchParams.set("envid", "eur");
+      outer.searchParams.set("gameUrl", inner);
+      const url = new URL("https://ogs-gcm-eu-prod.nyxop.net/gcm/gcm-launcher/launcher.html");
+      const session = `Free:funbets${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+      url.searchParams.set("gameUrl", outer.toString());
+      url.searchParams.set("gameid", game.bpGameId);
+      url.searchParams.set("operatorid", "1056");
+      url.searchParams.set("sessionid", session);
+      url.searchParams.set("mode", "debug");
+      url.searchParams.set("lang", "en-gb");
+      url.searchParams.set("currency", "DKK");
+      url.searchParams.set("lobbyurl", "");
+      url.searchParams.set("ogsgameid", game.ogsGameId || game.externalGameId);
+      url.searchParams.set("device", currentDevice().toLowerCase());
+      return url.toString();
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "\"": "&quot;",
+        "'": "&#039;"
+      })[char]);
+    }
+
+    function blockedFrame(game, url) {
+      return `
+        <!doctype html>
+        <html lang="en">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <style>
+            body {
+              margin: 0;
+              min-height: 100vh;
+              display: grid;
+              place-items: center;
+              background: #050505;
+              color: #f7f2e8;
+              font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            }
+            .box {
+              width: min(560px, calc(100vw - 32px));
+              border: 1px solid #5c4b31;
+              border-radius: 8px;
+              padding: 24px;
+              background: #171718;
+              text-align: center;
+              box-shadow: 0 20px 80px rgba(0, 0, 0, 0.45);
+            }
+            h1 {
+              margin: 0 0 10px;
+              font-size: 24px;
+            }
+            p {
+              margin: 0 0 18px;
+              color: #b7ac9f;
+              line-height: 1.5;
+            }
+            a {
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              height: 42px;
+              padding: 0 18px;
+              border-radius: 6px;
+              background: #d7a845;
+              color: #17130c;
+              font-weight: 800;
+              text-decoration: none;
+            }
+          </style>
+        </head>
+        <body>
+          <main class="box">
+            <h1>${escapeHtml(game.name)}</h1>
+            <p>${escapeHtml(game.frameNote || "This provider does not expose a public demo frame. It has to open on the provider page, usually with a logged-in Danskespil session.")}</p>
+            <a href="${escapeHtml(url)}" target="_blank" rel="noopener">Open Provider Page</a>
+          </main>
+        </body>
+        </html>
+      `;
+    }
+
+    function openGame(game) {
+      selected = game;
+      const url = launchUrl(game);
+      els.title.textContent = game.name;
+      els.subtitle.textContent = `${game.provider} / ${game.bpGameId || game.launchLabel || "external only"} / Game ID ${game.externalGameId} / DKK / ${deviceLabel()}`;
+      els.open.href = url;
+      els.source.href = infoUrl(game);
+      if (game.canFrame === false) {
+        els.player.srcdoc = blockedFrame(game, url);
+        els.player.removeAttribute("src");
+      } else {
+        els.player.removeAttribute("srcdoc");
+        els.player.src = url;
+      }
+      els.stage.style.setProperty("--stage-bg", `url("${game.background}")`);
+      els.open.textContent = game.bpGameId || game.directUrl ? "Open" : "Info";
+      els.reload.disabled = !(game.bpGameId || game.directUrl);
+      els.app.classList.add("playing");
+      document.querySelectorAll(".game-card").forEach(card => {
+        card.classList.toggle("active", card.dataset.slug === game.slug);
+      });
+      if (remoteMode) {
+        requestAnimationFrame(focusStageButton);
+      }
+    }
+
+    function closeGame() {
+      els.app.classList.remove("playing");
+      els.player.src = "about:blank";
+      document.querySelectorAll(".game-card").forEach(card => {
+        card.classList.remove("active");
+      });
+      const card = cardBySlug(selected && selected.slug) || cardBySlug(lastFocusedCardSlug) || firstCard();
+      if (card) focusCard(card);
+    }
+
+    function cards() {
+      return Array.from(document.querySelectorAll(".game-card"));
+    }
+
+    function firstCard() {
+      return cards()[0] || null;
+    }
+
+    function cardBySlug(slug) {
+      if (!slug) return null;
+      return cards().find(card => card.dataset.slug === slug) || null;
+    }
+
+    function clearRemoteFocus() {
+      cards().forEach(card => card.classList.remove("remote-focus"));
+    }
+
+    function focusCard(card) {
+      if (!card) return;
+      clearRemoteFocus();
+      card.classList.add("remote-focus");
+      lastFocusedCardSlug = card.dataset.slug;
+      try {
+        card.focus({ preventScroll: true });
+      } catch (error) {
+        card.focus();
+      }
+      card.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+
+    function moveCardFocus(key) {
+      const allCards = cards();
+      if (!allCards.length) return false;
+      const active = document.activeElement && document.activeElement.closest(".game-card");
+      const current = active || cardBySlug(lastFocusedCardSlug) || allCards[0];
+      const currentRect = current.getBoundingClientRect();
+      const currentCenterX = currentRect.left + currentRect.width / 2;
+      const currentCenterY = currentRect.top + currentRect.height / 2;
+      const candidates = allCards
+        .filter(card => card !== current)
+        .map(card => {
+          const rect = card.getBoundingClientRect();
+          const centerX = rect.left + rect.width / 2;
+          const centerY = rect.top + rect.height / 2;
+          const dx = centerX - currentCenterX;
+          const dy = centerY - currentCenterY;
+          return { card, dx, dy, distance: Math.hypot(dx, dy) };
+        });
+      const isHorizontal = key === "ArrowLeft" || key === "ArrowRight";
+      const direction = key === "ArrowRight" || key === "ArrowDown" ? 1 : -1;
+      const viable = candidates.filter(item => {
+        const primary = isHorizontal ? item.dx : item.dy;
+        const secondary = Math.abs(isHorizontal ? item.dy : item.dx);
+        return primary * direction > 6 && secondary < (isHorizontal ? currentRect.height * 0.9 : currentRect.width * 0.9);
+      });
+      const fallback = candidates.filter(item => (isHorizontal ? item.dx : item.dy) * direction > 6);
+      const pool = viable.length ? viable : fallback;
+      if (!pool.length) return true;
+      pool.sort((a, b) => {
+        const aPrimary = Math.abs(isHorizontal ? a.dx : a.dy);
+        const bPrimary = Math.abs(isHorizontal ? b.dx : b.dy);
+        const aSecondary = Math.abs(isHorizontal ? a.dy : a.dx);
+        const bSecondary = Math.abs(isHorizontal ? b.dy : b.dx);
+        return aSecondary - bSecondary || aPrimary - bPrimary || a.distance - b.distance;
+      });
+      focusCard(pool[0].card);
+      return true;
+    }
+
+    function focusStageButton() {
+      const target = els.back || els.reload || els.open;
+      try {
+        target.focus({ preventScroll: true });
+      } catch (error) {
+        target.focus();
+      }
+    }
+
+    function render() {
+      const query = els.search.value.trim().toLowerCase();
+      const filtered = games.filter(game => {
+        return game.name.toLowerCase().includes(query) || game.slug.includes(query) || game.externalGameId.includes(query);
+      });
+      els.games.innerHTML = "";
+      for (const game of filtered) {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "game-card";
+        card.dataset.slug = game.slug;
+        card.tabIndex = 0;
+        card.innerHTML = `
+          <img class="thumb" src="${game.thumbnail}" alt="${game.name}" loading="lazy">
+          <span>
+            <span class="game-title">${game.name}</span>
+            <span class="meta">
+              <span class="pill">${game.provider}</span>
+              <span class="pill">${game.bpGameId ? "Play" : game.canFrame === false ? "External" : game.launchLabel || (game.directUrl ? "Demo" : "ID")}</span>
+              <span class="pill">${game.externalGameId}</span>
+            </span>
+          </span>
+        `;
+        card.addEventListener("click", () => openGame(game));
+        card.addEventListener("focus", () => {
+          clearRemoteFocus();
+          card.classList.add("remote-focus");
+          lastFocusedCardSlug = game.slug;
+        });
+        card.addEventListener("blur", () => {
+          card.classList.remove("remote-focus");
+        });
+        els.games.appendChild(card);
+      }
+      els.empty.style.display = filtered.length ? "none" : "block";
+      if (selected && els.app.classList.contains("playing")) {
+        document.querySelectorAll(".game-card").forEach(card => {
+          card.classList.toggle("active", card.dataset.slug === selected.slug);
+        });
+      }
+      if (remoteMode) {
+        requestAnimationFrame(() => focusCard(cardBySlug(lastFocusedCardSlug) || firstCard()));
+      }
+    }
+
+    els.search.addEventListener("input", render);
+    els.search.addEventListener("keydown", event => {
+      if (remoteKey(event) === "down") {
+        event.preventDefault();
+        focusCard(cardBySlug(lastFocusedCardSlug) || firstCard());
+      }
+    });
+    els.reload.addEventListener("click", () => {
+      if (!selected) return;
+      const url = launchUrl(selected);
+      if (selected.canFrame === false) {
+        els.player.srcdoc = blockedFrame(selected, url);
+        els.player.removeAttribute("src");
+      } else {
+        els.player.removeAttribute("srcdoc");
+        els.player.src = url;
+      }
+    });
+    els.back.addEventListener("click", closeGame);
+    els.device.addEventListener("click", () => {
+      mode = mode === "auto" ? "mobile" : mode === "mobile" ? "desktop" : "auto";
+      els.device.textContent = mode === "auto" ? "Auto" : mode === "mobile" ? "Mobile" : "Desktop";
+      if (selected && els.app.classList.contains("playing")) openGame(selected);
+    });
+    els.remote.addEventListener("click", () => {
+      setRemoteMode(!remoteMode);
+    });
+    matchMedia("(max-width: 760px)").addEventListener("change", () => {
+      if (mode === "auto" && selected && els.app.classList.contains("playing")) openGame(selected);
+    });
+
+    function handleRemoteEvent(event) {
+      if (event.funbetsHandled) return;
+      const action = remoteKey(event);
+      if (!action) return;
+      event.funbetsHandled = true;
+
+      if (action === "back" && els.app.classList.contains("playing")) {
+        event.preventDefault();
+        closeGame();
+        return;
+      }
+
+      if (els.app.classList.contains("playing")) {
+        if (action === "up" || action === "down" || action === "left" || action === "right") {
+          event.preventDefault();
+          focusStageButton();
+          return;
+        }
+        return;
+      }
+
+      if (action === "remote") {
+        event.preventDefault();
+        setRemoteMode(!remoteMode);
+        return;
+      }
+
+      if (action === "enter") {
+        event.preventDefault();
+        const activeCard = document.activeElement && document.activeElement.closest(".game-card");
+        if (activeCard) {
+          activeCard.click();
+        } else if (remoteMode) {
+          const card = cardBySlug(lastFocusedCardSlug) || firstCard();
+          if (card) card.click();
+        }
+        return;
+      }
+
+      const arrowMap = {
+        left: "ArrowLeft",
+        right: "ArrowRight",
+        up: "ArrowUp",
+        down: "ArrowDown"
+      };
+      if (arrowMap[action] && (remoteMode || document.activeElement !== els.search)) {
+        event.preventDefault();
+        moveCardFocus(arrowMap[action]);
+      }
+    }
+
+    window.addEventListener("keydown", handleRemoteEvent, true);
+    document.addEventListener("keydown", handleRemoteEvent, true);
+    document.addEventListener("keyup", event => {
+      if (remoteMode && remoteKey(event)) event.preventDefault();
+    }, true);
+    window.addEventListener("focus", () => {
+      primeRemoteFocus();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) primeRemoteFocus();
+    });
+    document.addEventListener("click", event => {
+      if (remoteMode && !els.app.classList.contains("playing") && !event.target.closest(".game-card")) {
+        primeRemoteFocus();
+      }
+    });
+
+    render();
+    registerSamsungKeys();
+    setRemoteMode(remoteMode, false);
+  </script>
+</body>
+</html>

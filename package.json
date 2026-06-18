@@ -1,0 +1,25 @@
+{
+  "name": "fa",
+  "appName": "FunBets",
+  "version": "1.0.0",
+  "description": "Self-contained FunBets Arcade app for TizenBrew",
+  "packageType": "app",
+  "appPath": "app/index.html",
+  "keys": [
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowUp",
+    "ArrowDown",
+    "Enter",
+    "Return",
+    "Exit",
+    "ColorF0Red",
+    "ColorF3Blue"
+  ],
+  "evaluateScriptOnDocumentStart": false,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kefrulz/fa"
+  },
+  "license": "Private"
+}
